@@ -28,14 +28,29 @@ async function send(f,remaining=1,password='test-password'){
 }
 test('all pages have language, headings, labelled controls and parseable client code',async()=>{
  const f=fixture();for(const path of ['/','/receive','/manage','/owner']){
- const r=await f.request(path,{headers:f.admin});assert.equal(r.status,200);const h=await r.text();assert.match(h,/<html lang="zh-Hant-TW">/);assert.doesNotMatch(h,/訪客邀請碼|create-invite|X-Invite/);assert.equal((h.match(/<h1>/g)||[]).length,1);assert.match(h,/href="#main"/);
+ const r=await f.request(path,{headers:{...f.admin,"Accept-Language":"zh-TW"}});assert.equal(r.status,200);const h=await r.text();assert.match(h,/<html lang="zh-Hant-TW">/);assert.doesNotMatch(h,/訪客邀請碼|create-invite|X-Invite/);assert.equal((h.match(/<h1>/g)||[]).length,1);assert.match(h,/href="#main"/);
  const js=h.match(/<script nonce="[^"]+">([\s\S]+)<\/script>/)[1];new Script(js);
  for(const [,id] of h.matchAll(/<(?:input|select)[^>]*\bid="([^"]+)"/g)){if(!h.includes('for="'+id+'"')) assert.match(h,new RegExp('<label[^>]*>[^<]*<input[^>]*id="'+id+'"'))}
  }
 });
+test('locale negotiation, complete English UI, override, and owner script',async()=>{
+ const f=fixture();
+ const cases=[['','','en'],['en-US,zh-TW;q=0.8','','en'],['zh-TW,en;q=0.8','','zh-Hant-TW'],['zh-HK','','zh-Hant-TW'],['fr-FR,zh-Hant;q=0.8','','zh-Hant-TW'],['zh-Hans-CN','','en'],['ja-JP','','en'],['zh-TW','sendlab_lang=en','en'],['en-US','sendlab_lang=zh-Hant-TW','zh-Hant-TW']];
+ for(const [accept,cookie,expected] of cases){
+  for(const path of ['/','/receive','/manage','/owner']){
+   const res=await f.request(path,{headers:{...f.admin,'Accept-Language':accept,Cookie:cookie}});assert.equal(res.headers.get('Content-Language'),expected);
+   const html=await res.text();assert.match(html,new RegExp('<html lang="'+expected+'">'));assert.match(html,/id="language"/);
+   const script=html.match(/<script nonce="[^"]+">([\s\S]+)<\/script>/)[1];new Script(script);assert.match(script,/isOwner=document.body.dataset.owner/);
+   if(expected==='en'){assert.doesNotMatch(html.replace('繁體中文',''),/[\u3400-\u9fff]/);assert.match(html,/Apply language/)}
+   else assert.match(html,/套用語言/);
+  }
+ }
+ const bad=await f.request('/api/meta/'+random(24),{headers:{'Accept-Language':'ja'}});assert.match((await bad.json()).error,/does not exist/);
+ const zh=await f.request('/api/meta/'+random(24),{headers:{'Accept-Language':'zh-TW'}});assert.match((await zh.json()).error,/不存在/);
+});
 test('anonymous upload, encryption, passwords, download cap, no listing, cleanup',async()=>{
- const f=fixture();assert.equal((await f.request('/api/admin/stats')).status,403);
- 
+ const f=fixture();assert.equal((await f.request('/api/admin/stats')).status,403);assert.equal((await f.request('/api/admin/invite',{method:'POST'})).status,403);
+ assert.equal((await f.request('/api/admin/invite',{method:'POST',headers:f.admin})).status,404);
  const s=await send(f);assert.equal(s.r.status,201);const {id}=await s.r.json();assert.equal(f.objs.size,1);assert.deepEqual(f.objs.get(id),s.blob);
  const info=await (await f.request('/api/meta/'+id)).json();assert.equal(info.remaining,1);assert.equal(info.password,1);assert.ok(!('proof'in info)&&!('name'in info));
  assert.equal((await f.request('/api/files')).status,404);assert.equal((await f.request('/api/meta/'+random(24))).status,404);

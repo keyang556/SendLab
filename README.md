@@ -9,6 +9,7 @@ This is an independently implemented test project, not an official Mozilla, Open
 ## Features
 
 - Anonymous uploads: no account or invitation code required.
+- English and Traditional Chinese interface, selected automatically from the browser language; unsupported languages fall back to English. A user-selected language is remembered in a first-party preference cookie.
 - AES-256-GCM client-side encryption of filenames and file contents, with an optional download password.
 - Separate random download and deletion links. The key material in each download link's URL fragment is not sent to the application server.
 - 1-hour, 24-hour or 7-day expiry; 1, 5 or 10 downloads per transfer.
@@ -87,7 +88,7 @@ Copy `wrangler.example.toml` to an ignored `wrangler.toml`. Provision your own D
 
 ## 繁體中文說明
 
-送件匣是受到 Firefox Send 啟發的實驗性檔案傳送網站，可部署於 ChatGPT Sites。訪客不需要帳號或邀請碼即可上傳，檔名與內容在瀏覽器端加密。每個檔案有獨立的下載與刪除連結，可設定下載密碼、保存時間和下載次數。
+送件匣是受到 Firefox Send 啟發的實驗性檔案傳送網站，可部署於 ChatGPT Sites。介面提供英文與繁體中文，可依瀏覽器語言自動選擇，也能手動切換；未支援的語言預設英文。訪客不需要帳號或邀請碼即可上傳，檔名與內容在瀏覽器端加密。每個檔案有獨立的下載與刪除連結，可設定下載密碼、保存時間和下載次數。
 
 預設單檔上限 25 MiB、總儲存 2 GiB、同時保留 100 筆、UTC 每日 40 筆上傳。這些限制有助於降低託管成本，但公開流量仍可能造成額外費用。
 
