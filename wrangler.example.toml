@@ -1,0 +1,16 @@
+# For an independent Workers deployment. Do not commit live identifiers.
+name = "sendlab"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sendlab"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "drizzle"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "sendlab"
+# Leave OWNER_EMAIL unset on a direct Cloudflare deployment. The optional
+# owner UI relies on a trusted ChatGPT Sites identity gateway.
